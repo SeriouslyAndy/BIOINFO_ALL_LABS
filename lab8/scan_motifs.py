@@ -50,9 +50,9 @@ RANDOM_WIDTH = 10
 TOP_WINDOWS = 20
 SHOWN_HITS = 20
 
-BASE_COLOURS = ["#009e73", "#0072b2", "#e69f00", "#d55e00"]
-SIGNAL_COLOUR = "#0072b2"
-HIT_COLOUR = "#d55e00"
+BASE_COLOURS = ["#5eff00", "#00a2ff", "#ffae00", "#ff6f00"]
+SIGNAL_COLOUR = "#ff0000"
+HIT_COLOUR = "#ff64b9"
 MAX_LETTERS = 300
 CHART_SIZE_IN = (13, 8)
 
@@ -84,7 +84,7 @@ def draw_track(axes: Axes, dna: str) -> None:
     )
     if len(dna) <= MAX_LETTERS:
         for position, base in enumerate(dna, start=1):
-            axes.text(position, 0.5, base, ha="center", va="center", fontsize=7, color="white")
+            axes.text(position, 0.5, base, ha="center", va="center", fontsize=7, color="#000000")
     axes.set_yticks([])
     axes.set_xlabel("Position (nt)")
 

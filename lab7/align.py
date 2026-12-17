@@ -17,7 +17,7 @@ import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-from matplotlib.colors import TwoSlopeNorm
+from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 from matplotlib.figure import Figure
 from matplotlib.patches import Rectangle
 
@@ -34,8 +34,10 @@ from needleman_wunsch import (
 )
 
 CHART_PATH = Path(__file__).parent / "alignment.png"
-COLOUR_MAP = "RdBu_r"
-PATH_COLOUR = "#1a1a1a"
+NEGATIVE_COLOUR = "#00a2ff"
+ZERO_COLOUR = "#ffffff"
+POSITIVE_COLOUR = "#ff0000"
+PATH_COLOUR = "#000000"
 MAX_LABELLED = 30
 CELL_IN = 0.4
 MIN_CHART_IN = 6
@@ -57,8 +59,11 @@ def draw_matrix(alignment: Alignment) -> Figure:
     figure, axes = plt.subplots(figsize=(size, size))
     values = [value for row in alignment.scores for value in row]
     reach = max(1, -min(values), max(values))
+    colours = LinearSegmentedColormap.from_list(
+        "scores", [NEGATIVE_COLOUR, ZERO_COLOUR, POSITIVE_COLOUR]
+    )
     image = axes.imshow(
-        alignment.scores, cmap=COLOUR_MAP, norm=TwoSlopeNorm(0, vmin=-reach, vmax=reach)
+        alignment.scores, cmap=colours, norm=TwoSlopeNorm(0, vmin=-reach, vmax=reach)
     )
     figure.colorbar(image, ax=axes, label="F(i, j)", shrink=0.8)
 
@@ -69,8 +74,7 @@ def draw_matrix(alignment: Alignment) -> Figure:
     if max(rows, columns) <= MAX_LABELLED:
         for i, row in enumerate(alignment.scores):
             for j, value in enumerate(row):
-                colour = "white" if abs(value) > reach * 0.6 else PATH_COLOUR
-                axes.text(j, i, str(value), ha="center", va="center", fontsize=7, color=colour)
+                axes.text(j, i, str(value), ha="center", va="center", fontsize=7, color=PATH_COLOUR)
 
     axes.set_xticks(range(columns), ["-", *alignment.b])
     axes.set_yticks(range(rows), ["-", *alignment.a])

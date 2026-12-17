@@ -20,7 +20,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 from matplotlib.axes import Axes
-from matplotlib.colors import TwoSlopeNorm
+from matplotlib.colors import Colormap, LinearSegmentedColormap, TwoSlopeNorm
 from matplotlib.figure import Figure
 
 from markov import (
@@ -47,8 +47,11 @@ THRESHOLD = 6.0
 MAX_LISTED = 30
 SHOWN_HITS = 20
 
-PLUS_COLOUR = "#0072b2"
-MINUS_COLOUR = "#d55e00"
+PLUS_COLOUR = "#00a2ff"
+MINUS_COLOUR = "#ff6f00"
+WHITE = "#ffffff"
+BLACK = "#000000"
+THRESHOLD_COLOUR = "#ff0000"
 CHART_SIZE_IN = (13, 8)
 
 
@@ -69,7 +72,9 @@ def read_target(source: str) -> tuple[str, str]:
     return "Sequence", clean(source)
 
 
-def draw_heat_map(axes: Axes, title: str, matrix: Matrix, colour_map: str, centre: bool) -> None:
+def draw_heat_map(
+    axes: Axes, title: str, matrix: Matrix, colour_map: Colormap, centre: bool
+) -> None:
     """A 4 x 4 matrix with its values written in, from bases down and to bases across."""
     values = [value for row in matrix for value in row]
     if centre:
@@ -79,7 +84,7 @@ def draw_heat_map(axes: Axes, title: str, matrix: Matrix, colour_map: str, centr
         image = axes.imshow(matrix, cmap=colour_map, vmin=0, vmax=1)
     for i, row in enumerate(matrix):
         for j, value in enumerate(row):
-            axes.text(j, i, f"{value:.2f}", ha="center", va="center", fontsize=8)
+            axes.text(j, i, f"{value:.2f}", ha="center", va="center", fontsize=8, color=BLACK)
     axes.set_xticks(range(len(BASES)), list(BASES))
     axes.set_yticks(range(len(BASES)), list(BASES))
     axes.set_xlabel("to")
@@ -102,22 +107,29 @@ def draw_scan(
     grid = figure.add_gridspec(2, 3, height_ratios=[1, 1], hspace=0.45)
     for column, (title, matrix) in enumerate(matrices):
         is_llm = column == len(matrices) - 1
-        colour_map = "RdBu" if is_llm else "Blues"
+        if is_llm:
+            colour_map = LinearSegmentedColormap.from_list(
+                "llm", [MINUS_COLOUR, WHITE, PLUS_COLOUR]
+            )
+        else:
+            colour_map = LinearSegmentedColormap.from_list("tr", [WHITE, PLUS_COLOUR])
         draw_heat_map(figure.add_subplot(grid[0, column]), title, matrix, colour_map, is_llm)
 
     signal = figure.add_subplot(grid[1, :])
     positions = range(1, len(scores) + 1)
-    signal.plot(positions, scores, color="#1a1a1a", linewidth=0.6)
+    signal.plot(positions, scores, color=BLACK, linewidth=0.6)
     signal.fill_between(
         positions, scores, 0, where=[s > 0 for s in scores], color=PLUS_COLOUR, alpha=0.4
     )
     signal.fill_between(
         positions, scores, 0, where=[s < 0 for s in scores], color=MINUS_COLOUR, alpha=0.4
     )
-    signal.axhline(threshold, color=PLUS_COLOUR, linestyle="--", linewidth=1, label="threshold")
+    signal.axhline(
+        threshold, color=THRESHOLD_COLOUR, linestyle="--", linewidth=1, label="threshold"
+    )
     for hit in hits:
         signal.axvspan(hit.first - 0.5, hit.last + window - 0.5, color=PLUS_COLOUR, alpha=0.15)
-    signal.axhline(0, color="#1a1a1a", linewidth=0.5)
+    signal.axhline(0, color=BLACK, linewidth=0.5)
     signal.set_xlabel("Window start (nt)")
     signal.set_ylabel("Score (bits)")
     signal.set_title(
